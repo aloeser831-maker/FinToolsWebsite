@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTools - Your Modern Finance Toolkit</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="menu-title">MAIN MENU</div>
+            <button class="sidebar-close-btn" id="close-sidebar">&times;</button>
+        </div>
+        <nav>
+            <a href="index.html" class="active">Home</a>
+            <a href="calculator.html">Compound Interest Calculator</a>
+            <a href="then-vs-now.html">Then vs Now Timeline</a>
+            <a href="mortgage-calculator.html">Mortgage Calculator</a>
+            <a href="#">Loan Payment(Coming Soon)</a>
+            <a href="#">Retirement Planner (Coming Soon)</a>
+        </nav>
+    </div>
+
+    <header class="navbar">
+        <div class="logo">FinTools</div>
+        <button class="hamburger-menu" id="hamburger-btn" aria-label="Toggle navigation menu">
+            <span class="bar"></span>
+            <span class="bar"></span>
+            <span class="bar"></span>
+        </button>
+    </header>
+
+    <main class="container">
+        <section class="tools-grid-section">
+            <h2>Our Financial Tools</h2>
+            <div class="tools-grid">
+                
+                <a href="calculator.html" class="tool-card active-tool">
+                    <h3>Compound Interest Calculator</h3>
+                    <p>Determine the future value of an investment based on periodic interest compounding.</p>
+                </a>
+                
+                <a href="then-vs-now.html" class="tool-card active-tool">
+                    <h3>Then vs Now Timeline</h3>
+                    <p>Compare historical spending allocations and the adjusted cost of goods over time.</p>
+                </a>
+                
+                <a href="mortgage-calculator.html" class="tool-card active-tool">
+                    <h3>Mortgage Calculator</h3>
+                    <p>Compare historical spending allocations and the adjusted cost of goods over time.</p>
+                </a>
+                
+                <div class="tool-card coming-soon">
+                    <h3>Loan Amortization</h3>
+                    <p>See your payment schedule, interest, and principal breakdown for any loan.</p>
+                    <span class="badge">Coming Soon</span>
+                </div>
+                
+            </div>
+        </section>
+
+        <section class="hero-section">
+            <h1>Empower Your Financial Future.</h1>
+            <p>Simple, modern tools for smarter money management. Start calculating your potential wealth today.</p>
+            <a href="calculator.html" class="cta-button">Start Calculating <span aria-hidden="true">&rarr;</span></a>
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        &copy; 2025 FinTools. Simple finance, powerful results.
+    </footer>
+
+    <script>
+        // JS for the Hamburger Menu
+        const hamburgerBtn = document.getElementById('hamburger-btn');
+        const sidebar = document.getElementById('sidebar');
+        const closeSidebarBtn = document.getElementById('close-sidebar');
+
+        // Toggle function
+        const toggleSidebar = () => {
+            sidebar.classList.toggle('open');
+        };
+
+        hamburgerBtn.addEventListener('click', toggleSidebar);
+        closeSidebarBtn.addEventListener('click', toggleSidebar);
+    </script>
+</body>
+</html>

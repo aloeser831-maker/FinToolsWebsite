@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compound Interest Calculator - FinTools</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="menu-title">MAIN MENU</div>
+            <button class="sidebar-close-btn" id="close-sidebar">&times;</button>
+        </div>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="calculator.html" class="active">Compound Interest Calculator</a>
+            <a href="then-vs-now.html">Then vs Now Timeline</a>
+            <a href="mortgage-calculator.html">Mortgage Calculator</a>
+            <a href="#">Loan Payment(Coming Soon)</a>
+            <a href="#">Retirement Planner (Coming Soon)</a>
+        </nav>
+    </div>
+
+    <header class="navbar">
+        <div class="logo">FinTools</div>
+        <button class="hamburger-menu" id="hamburger-btn" aria-label="Toggle navigation menu">
+            <span class="bar"></span>
+            <span class="bar"></span>
+            <span class="bar"></span>
+        </button>
+    </header>
+    
+    <main class="container">
+        <h1 class="panel-title" style="text-align: center; margin-bottom: 30px;">Compound Interest Calculator</h1>
+
+        <div class="calculator-content">
+            <div class="input-panel">
+                <h3 class="panel-title">Investment Details</h3>
+                
+                <div class="input-group">
+                    <label for="principal">Initial Principal ($)</label>
+                    <input type="number" id="principal" value="10000" min="0" step="100" title="The initial lump sum investment amount in US Dollars.">
+                </div>
+
+                <div class="input-group">
+                    <label for="rate">Annual Interest Rate (%)</label>
+                    <input type="number" id="rate" value="5" min="0" step="0.1" title="The annual interest rate, entered as a percentage.">
+                </div>
+
+                <div class="input-group">
+                    <label for="years">Investment Years</label>
+                    <input type="number" id="years" value="10" min="1" step="1" title="The total number of years the investment will compound.">
+                </div>
+
+                <div class="input-group">
+                    <label for="frequency">Compounding Frequency</label>
+                    <select id="frequency" title="How often interest is added to the principal each year.">
+                        <option value="1">Annually (1)</option>
+                        <option value="4">Quarterly (4)</option>
+                        <option value="12" selected>Monthly (12)</option>
+                        <option value="365">Daily (365)</option>
+                    </select>
+                </div>
+
+                <button id="calculate-btn" class="cta-button">Calculate Growth</button>
+
+                <div class="results-area">
+                    <h3>Summary</h3>
+                    <div class="result-box final-balance">
+                        <p>Final Balance</p>
+                        <span id="final-balance">$0.00</span>
+                    </div>
+                    <div class="result-box total-interest">
+                        <p>Total Interest Earned</p>
+                        <span id="total-interest">$0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-panel">
+                <h3 class="panel-title">Growth Trajectory Visualization</h3>
+                <canvas id="interestChart"></canvas>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        &copy; 2025 FinTools. Simple finance, powerful results.
+    </footer>
+
+    <script>
+        // --- Sidebar/Navigation Logic (Runs immediately) ---
+        const hamburgerBtn = document.getElementById('hamburger-btn');
+        const sidebar = document.getElementById('sidebar');
+        const closeSidebarBtn = document.getElementById('close-sidebar');
+
+        const toggleSidebar = () => {
+            sidebar.classList.toggle('open');
+        };
+
+        hamburgerBtn.addEventListener('click', toggleSidebar);
+        closeSidebarBtn.addEventListener('click', toggleSidebar);
+
+        
+        // --- COMPOUND INTEREST CALCULATOR LOGIC (Runs only after page and Chart.js are fully loaded) ---
+        window.onload = function() {
+            const principalInput = document.getElementById('principal');
+            const rateInput = document.getElementById('rate');
+            const yearsInput = document.getElementById('years');
+            const frequencySelect = document.getElementById('frequency');
+            const calculateBtn = document.getElementById('calculate-btn');
+            const finalBalanceSpan = document.getElementById('final-balance');
+            const totalInterestSpan = document.getElementById('total-interest');
+            const chartCanvas = document.getElementById('interestChart');
+            
+            let interestChart = null; 
+
+            // Helper function to format a number as currency
+            const formatCurrency = (number) => {
+                return new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency: 'USD',
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                }).format(number);
+            };
+
+            // Function to generate the year-by-year data for the chart
+            const generateChartData = (P, r, t, n) => {
+                const labels = [0];
+                const principalSeries = [P];
+                const balanceSeries = [P];
+                
+                let currentBalance = P;
+
+                for (let year = 1; year <= t; year++) {
+                    labels.push(year);
+                    
+                    // FIX: Iterative compounding for a clearer year-by-year trajectory
+                    const yearlyFactor = Math.pow((1 + (r / n)), (n * 1));
+                    currentBalance = currentBalance * yearlyFactor; 
+                    
+                    principalSeries.push(P);
+                    balanceSeries.push(currentBalance);
+                }
+
+                return { labels, principalSeries, balanceSeries };
+            };
+
+            // Function to initialize or update the Chart.js chart
+            const renderChart = (data) => {
+                const ctx = chartCanvas ? chartCanvas.getContext('2d') : null;
+                if (!ctx) {
+                    console.error("Canvas context not found. Chart cannot be rendered.");
+                    return;
+                }
+                
+                // Destroy previous chart instance if it exists
+                if (interestChart) {
+                    interestChart.destroy();
+                }
+
+                // Define Chart.js colors based on CSS variables (for dark mode)
+                const rootStyle = getComputedStyle(document.documentElement);
+                const primaryColor = rootStyle.getPropertyValue('--primary-color').trim();
+                const lightTextColor = rootStyle.getPropertyValue('--light-text').trim();
+                const borderColor = rootStyle.getPropertyValue('--border-color').trim();
+
+                // Create new chart instance
+                interestChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.labels,
+                        datasets: [
+                            {
+                                label: 'Total Balance',
+                                data: data.balanceSeries,
+                                borderColor: primaryColor,
+                                backgroundColor: 'rgba(77, 182, 172, 0.1)', 
+                                fill: true,
+                                tension: 0.3,
+                                pointRadius: 3,
+                            },
+                            {
+                                label: 'Initial Principal',
+                                data: data.principalSeries,
+                                borderColor: lightTextColor, 
+                                backgroundColor: 'transparent',
+                                fill: false,
+                                tension: 0,
+                                borderDash: [5, 5],
+                                pointRadius: 0,
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                title: { display: true, text: 'Years', color: lightTextColor },
+                                ticks: { color: lightTextColor },
+                                grid: { color: borderColor }
+                            },
+                            y: {
+                                title: { display: true, text: 'Value ($)', color: lightTextColor },
+                                ticks: { 
+                                    color: lightTextColor,
+                                    callback: function(value) {
+                                        return formatCurrency(value);
+                                    }
+                                },
+                                grid: { color: borderColor }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: lightTextColor
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed.y !== null) {
+                                            label += formatCurrency(context.parsed.y);
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+
+            // Core calculation function
+            const calculateCompoundInterest = () => {
+                // 1. Get and validate inputs
+                const P = parseFloat(principalInput.value);
+                const r_percent = parseFloat(rateInput.value);
+                const t = parseFloat(yearsInput.value);
+                const n = parseInt(frequencySelect.value);
+
+                // FIX: Check for t <= 0 for non-positive years
+                if (isNaN(P) || isNaN(r_percent) || isNaN(t) || P < 0 || r_percent < 0 || t <= 0) {
+                    console.error('Validation Error: Please enter valid, non-negative numbers for all inputs, and at least 1 year.');
+                    finalBalanceSpan.textContent = formatCurrency(0);
+                    totalInterestSpan.textContent = formatCurrency(0);
+                    
+                    // Clear and reset chart data
+                    const errorData = { labels: [0], principalSeries: [0], balanceSeries: [0] };
+                    renderChart(errorData);
+                    return;
+                }
+
+                // Convert annual rate percentage to a decimal
+                const r = r_percent / 100;
+
+                // 2. Compound Interest Formula: A = P * (1 + r/n)^(n*t)
+                const factor = Math.pow((1 + (r / n)), (n * t));
+                const A = P * factor;
+
+                // 3. Calculate Total Interest: I = A - P
+                const I = A - P;
+
+                // 4. Update the DOM with the results
+                finalBalanceSpan.textContent = formatCurrency(A);
+                totalInterestSpan.textContent = formatCurrency(I);
+                
+                // 5. Update the chart
+                const chartData = generateChartData(P, r, t, n);
+                renderChart(chartData);
+            };
+
+            // Attach event listeners
+            calculateBtn.addEventListener('click', calculateCompoundInterest);
+
+            // Run calculation dynamically on any input change
+            const allInputs = [principalInput, rateInput, yearsInput, frequencySelect];
+            allInputs.forEach(input => {
+                input.addEventListener('input', calculateCompoundInterest);
+            });
+
+            // Run once on load to populate default values and chart
+            calculateCompoundInterest();
+        }
+    </script>
+</body>
+</html>
